@@ -49,14 +49,17 @@ export const Output = Schema.Struct({
   }),
 })
 
-const Answer = Schema.Struct({
-  type: Schema.optionalKey(Schema.String),
-  noul: Schema.optionalKey(Schema.Number),
-  probability: Schema.optionalKey(Schema.Number),
-  choice: Schema.optionalKey(Schema.String),
-  confidence: Schema.optionalKey(Schema.Number),
-  probabilities: Schema.optionalKey(Schema.Unknown),
-})
+const Answer = Schema.Union([
+  Schema.Struct({
+    type: Schema.optionalKey(Schema.String),
+    noul: Schema.optionalKey(Schema.Number),
+    probability: Schema.optionalKey(Schema.Number),
+    choice: Schema.optionalKey(Schema.String),
+    confidence: Schema.optionalKey(Schema.Number),
+    probabilities: Schema.optionalKey(Schema.Unknown),
+  }),
+  Schema.Number,
+])
 type Answer = typeof Answer.Type
 
 const Response = Schema.Struct({
@@ -80,6 +83,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 
 export function probabilityOf(answer: Answer | undefined) {
+  if (typeof answer === "number") return clamp(answer)
   if (!answer) return undefined
   if (typeof answer.noul === "number") return clamp(answer.noul)
   if (typeof answer.probability === "number") return clamp(answer.probability)
@@ -87,7 +91,7 @@ export function probabilityOf(answer: Answer | undefined) {
 }
 
 export function confidenceOf(answer: Answer | undefined, choice: string) {
-  if (!answer) return undefined
+  if (typeof answer === "number" || !answer) return undefined
   const probabilities = answer.probabilities
   if (Array.isArray(probabilities)) {
     const match = probabilities.find((entry) => isRecord(entry) && entry.value === choice)
@@ -184,7 +188,7 @@ export const Plugin = {
               const served = body.model ?? model
 
               if (input.options) {
-                const choice = answer?.choice
+                const choice = typeof answer === "number" ? undefined : answer?.choice
                 if (!choice) {
                   return yield* new ToolFailure({ message: "Clef returned no choice for the supplied options" })
                 }

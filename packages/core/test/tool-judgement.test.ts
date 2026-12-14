@@ -87,6 +87,7 @@ describe("JudgementTool helpers", () => {
   test("clamps noul and probability answers", () => {
     expect(JudgementTool.probabilityOf({ type: "noul", noul: 1.4 })).toBe(1)
     expect(JudgementTool.probabilityOf({ probability: -0.2 })).toBe(0)
+    expect(JudgementTool.probabilityOf(0.4)).toBe(0.4)
     expect(JudgementTool.probabilityOf(undefined)).toBeUndefined()
   })
 
